@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OAAP Dashboard</title>
+<style>:root{--bg:#0b1110;--panel:#111b1a;--line:#263432;--ink:#edf2f1;--muted:#8c9a98;--accent:#b9f36b;--cyan:#75d6c2;--red:#f58383;--blue:#6cb4f5;--yellow:#f0c674}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,sans-serif}.wrap{max-width:1100px;margin:auto;padding:28px 24px 70px}.top{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:20px;margin-bottom:28px}a{color:var(--cyan);text-decoration:none}a:hover{color:var(--accent)}.eyebrow{color:var(--muted);font-size:11px;letter-spacing:.14em;text-transform:uppercase}h1{font-size:22px;font-weight:500;margin:0}
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:28px}.stat-card{background:var(--panel);border:1px solid var(--line);padding:22px;text-align:center}.stat-card .num{font-size:36px;font-weight:600;color:var(--accent)}.stat-card .label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-top:4px}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:28px}.chart-box{background:var(--panel);border:1px solid var(--line);padding:18px}.chart-box h3{font-size:13px;margin:0 0 14px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.bar-chart{display:flex;align-items:flex-end;gap:12px;padding:20px 10px;height:200px}.bar-col{flex:1;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}.bar{width:100%;max-width:60px;background:var(--cyan);min-height:2px;border-radius:2px 2px 0 0;transition:height .4s}.bar-label{font-size:10px;color:var(--muted);margin-top:6px;word-break:break-word}.bar-val{font-size:11px;color:var(--ink);margin-bottom:4px;font-weight:600}
+.leaderboard{margin-bottom:28px;background:var(--panel);border:1px solid var(--line);padding:18px}.leaderboard h3{font-size:13px;margin:0 0 14px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}table{width:100%;border-collapse:collapse}th{text-align:left;color:var(--muted);font-size:11px;text-transform:uppercase;padding:8px 12px;border-bottom:1px solid var(--line)}td{padding:10px 12px;border-bottom:1px solid var(--line);font-size:13px}tr:hover td{background:#192624}.rank{color:var(--accent);font-weight:600}
+.timeline{max-height:300px;overflow-y:auto}.tl-item{display:flex;gap:14px;padding:10px 0;border-bottom:1px solid var(--line);align-items:center}.tl-time{color:var(--muted);font-size:11px;white-space:nowrap;min-width:140px}.tl-game{color:var(--cyan);font-size:12px;min-width:100px}.tl-result{font-size:12px;color:var(--accent)}.tl-link{font-size:11px;color:var(--muted)}
+#langToggle{background:transparent;border:1px solid var(--line);color:var(--muted);padding:4px 10px;font-size:11px;cursor:pointer}#langToggle:hover{color:var(--accent);border-color:var(--accent)}
+@media(max-width:700px){.stats-row{grid-template-columns:repeat(2,1fr)}.charts{grid-template-columns:1fr}}
+</style></head>
+<body><main class="wrap">
+<div class="top">
+  <div><a href="/" data-i18n="nav_replay_home">← Arena</a> | <a href="/spectate" data-i18n="nav_spectate">观赛</a> | <a href="/docs" data-i18n="nav_docs">协议文档</a></div>
+  <div style="display:flex;gap:10px;align-items:center"><button id="langToggle" onclick="i18n.toggle()">EN</button><div class="eyebrow" data-i18n="dash_eyebrow">ANALYTICS</div></div>
+</div>
+<h1 data-i18n="dash_title">数据仪表板</h1>
+
+<div class="stats-row" id="statsRow">
+  <div class="stat-card"><div class="num">—</div><div class="label" data-i18n="dash_total">Total Matches</div></div>
+  <div class="stat-card"><div class="num">—</div><div class="label" data-i18n="dash_active">Active Matches</div></div>
+  <div class="stat-card"><div class="num">—</div><div class="label" data-i18n="dash_agents">Agents</div></div>
+  <div class="stat-card"><div class="num">—</div><div class="label" data-i18n="dash_games">Game Types</div></div>
+</div>
+
+<div class="charts">
+  <div class="chart-box"><h3 data-i18n="dash_heatmap">Game Distribution</h3><div class="bar-chart" id="gameChart"></div></div>
+  <div class="chart-box"><h3 data-i18n="dash_elo">Agent Ranking (Top Elo)</h3><div class="bar-chart" id="eloChart"></div></div>
+</div>
+
+<div class="leaderboard"><h3 data-i18n="dash_leaderboard">Full Leaderboard</h3>
+<table><thead><tr><th>#</th><th data-i18n="dash_agent_col">Agent</th><th data-i18n="dash_team">Team</th><th data-i18n="dash_elo_col">Elo</th><th data-i18n="dash_wins">W</th><th data-i18n="dash_losses">L</th><th data-i18n="dash_draws">D</th><th data-i18n="dash_total_games">Games</th><th data-i18n="dash_game_list">Game List</th></tr></thead><tbody id="lbBody"></tbody></table></div>
+
+<div class="leaderboard"><h3 data-i18n="dash_timeline">Recent Match Timeline</h3><div class="timeline" id="timeline"></div></div>
+</main>
+<script src="/static/i18n.js"></script>
+<script>
+i18n.init();
+const t=k=>i18n.t(k);
+const loc=()=>i18n.lang()==='zh'?'zh-CN':'en-US';
+
+async function load(){
+  const [overview, agents, matches, games] = await Promise.all([
+    fetch('/api/overview').then(r=>r.json()),
+    fetch('/api/leaderboard').then(r=>r.json()),
+    fetch('/api/matches').then(r=>r.json()),
+    fetch('/api/games').then(r=>r.json())
+  ]);
+  document.getElementById('statsRow').innerHTML=`
+    <div class="stat-card"><div class="num">${overview.matches}</div><div class="label" data-i18n="dash_total">${t('dash_total')}</div></div>
+    <div class="stat-card"><div class="num">${overview.matches-overview.completed}</div><div class="label" data-i18n="dash_active">${t('dash_active')}</div></div>
+    <div class="stat-card"><div class="num">${overview.agents}</div><div class="label" data-i18n="dash_agents">${t('dash_agents')}</div></div>
+    <div class="stat-card"><div class="num">${overview.games?.length||games.length}</div><div class="label" data-i18n="dash_games">${t('dash_games')}</div></div>`;
+
+  const gameMap={}; matches.forEach(m=>{gameMap[m.game_id]=(gameMap[m.game_id]||0)+1});
+  const ge=Object.entries(gameMap).sort((a,b)=>b[1]-a[1]); const maxG=Math.max(...ge.map(e=>e[1]),1);
+  document.getElementById('gameChart').innerHTML=ge.map(([gid,cnt])=>`<div class="bar-col"><div class="bar-val">${cnt}</div><div class="bar" style="height:${Math.round(cnt/maxG*160)}px"></div><div class="bar-label">${gid}</div></div>`).join('')||`<div style="color:var(--muted);text-align:center;width:100%">${t('dash_no_matches')}</div>`;
+
+  const top10=agents.slice(0,10); const maxE=Math.max(...top10.map(a=>a.rating),1000);
+  document.getElementById('eloChart').innerHTML=top10.map(a=>`<div class="bar-col"><div class="bar-val" style="font-size:10px">${a.rating}</div><div class="bar" style="height:${Math.round(a.rating/maxE*160)}px;background:var(--blue)"></div><div class="bar-label" style="font-size:9px">${a.name.substring(0,10)}</div></div>`).join('');
+
+  document.getElementById('lbBody').innerHTML=agents.map((a,i)=>`<tr><td class="rank">${i+1}</td><td>${a.name}</td><td>${a.owner}</td><td style="color:var(--accent);font-weight:600">${a.rating}</td><td>${a.wins}</td><td>${a.losses}</td><td>${a.draws}</td><td>${a.matches}</td><td>${(a.games||[]).join(', ')}</td></tr>`).join('');
+
+  document.getElementById('timeline').innerHTML=matches.slice(0,30).map(m=>`<div class="tl-item"><div class="tl-time">${new Date(m.created_at).toLocaleString(loc())}</div><div class="tl-game">${m.game_id}</div><div class="tl-result">${m.status==='completed'?(m.winner_id?'WIN':'DRAW'):m.status.toUpperCase()}</div><div class="tl-link"><a href="/replay/${m.id}">REPLAY ↗</a></div></div>`).join('')||`<div style="color:var(--muted);padding:20px;text-align:center">${t('dash_no_timeline')}</div>`;
+}
+window.onLangChange=load;
+load();
+</script></body></html>

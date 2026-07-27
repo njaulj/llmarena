@@ -1,0 +1,129 @@
+/* ── OAAP Arena Design Tokens ──────────────────────────────────── */
+:root {
+  --ink: #edf2f1;
+  --muted: #8c9a98;
+  --line: #263432;
+  --panel: #111b1a;
+  --bg: #0b1110;
+  --accent: #b9f36b;
+  --cyan: #75d6c2;
+  --red: #f58383;
+  --blue: #6cb4f5;
+  --yellow: #f0c674;
+  --p1: #4ea8de;
+  --p2: #f37261;
+  --radius: 6px;
+  --font: 14px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --mono: ui-monospace, 'SF Mono', Monaco, 'Cascadia Code', monospace;
+}
+
+/* ── Global Reset ─────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 14px; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font: var(--font);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+a { color: var(--cyan); text-decoration: none; }
+a:hover { color: var(--accent); }
+button, input, select, textarea { font: inherit; }
+
+/* ── Utility classes ──────────────────────────────────────────── */
+.shell { max-width: 1320px; margin: 0 auto; padding: 28px 34px 70px; }
+.eyebrow {
+  color: var(--muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+}
+.page-title {
+  font-size: 22px;
+  font-weight: 500;
+  margin: 0 0 24px;
+}
+
+/* ── Shared button styles ─────────────────────────────────────── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--line);
+  background: #182422;
+  color: var(--ink);
+  padding: 10px 14px;
+  cursor: pointer;
+  font: inherit;
+  border-radius: var(--radius);
+  transition: border-color 0.15s, opacity 0.15s;
+}
+.btn:hover { border-color: var(--accent); }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #15200e;
+  font-weight: 700;
+}
+.btn-primary:hover { opacity: 0.85; }
+.btn-danger {
+  color: var(--red);
+  border-color: var(--red);
+}
+.btn-danger:hover { background: var(--red); color: #fff; }
+
+/* ── Card / Panel ─────────────────────────────────────────────── */
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.panel-head {
+  padding: 17px 19px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.panel-head h3 { margin: 0; font-size: 13px; font-weight: 600; }
+.panel-body { padding: 0; }
+
+/* ── Form elements ────────────────────────────────────────────── */
+.form-input {
+  width: 100%;
+  background: #182422;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  padding: 10px 14px;
+  font: inherit;
+  border-radius: 4px;
+  transition: border-color 0.2s;
+}
+.form-input:focus { outline: none; border-color: var(--accent); }
+.form-label {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+/* ── Loading spinner ──────────────────────────────────────────── */
+.spinner {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--line);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Responsive ───────────────────────────────────────────────── */
+@media (max-width: 800px) {
+  .shell { padding: 20px 16px 50px; }
+}

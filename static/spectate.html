@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OAAP Spectate</title>
+<style>:root{--bg:#0b1110;--panel:#111b1a;--line:#263432;--ink:#edf2f1;--muted:#8c9a98;--accent:#b9f36b;--cyan:#75d6c2;--red:#f58383;--yellow:#f0c674;--p1:#4ea8de;--p2:#f37261}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,sans-serif}.wrap{max-width:1100px;margin:auto;padding:28px 24px 70px}.top{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:20px;margin-bottom:20px}a{color:var(--cyan);text-decoration:none}a:hover{color:var(--accent)}.eyebrow{color:var(--muted);font-size:11px;letter-spacing:.14em;text-transform:uppercase}h1{font-size:22px;font-weight:500;margin:0 0 16px}.subtitle{color:var(--muted);font-size:13px;margin-bottom:20px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:28px}
+.card{background:var(--panel);border:1px solid var(--line);padding:16px;cursor:pointer;transition:border-color .15s;display:flex;gap:16px}.card:hover{border-color:var(--accent)}.card .info{flex:1;min-width:0}.card .game{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}.card .match-id{font-family:monospace;font-size:13px;color:var(--cyan);margin:4px 0}.card .agents{font-size:12px;color:var(--muted)}.card .tick-line{display:flex;justify-content:space-between;align-items:center;margin-top:6px}.card .status-badge{font-size:10px;text-transform:uppercase;padding:2px 8px;border:1px solid var(--accent);color:var(--accent);white-space:nowrap}.card .board-preview{flex-shrink:0;display:flex;align-items:center}
+.empty{color:var(--muted);padding:40px;text-align:center;background:var(--panel);border:1px solid var(--line);grid-column:1/-1}
+
+/* mini boards */
+.mini-ttt{display:grid;grid-template-columns:repeat(3,26px);gap:1px}.mini-ttt div{background:#1a2a28;border:1px solid var(--line);display:grid;place-items:center;font-size:14px;font-weight:700;width:26px;height:26px}.mini-ttt div.X{color:var(--p1)}.mini-ttt div.O{color:var(--p2)}
+.mini-c4{display:grid;grid-template-columns:repeat(7,20px);grid-template-rows:repeat(6,20px);gap:1px}.mini-c4 div{background:#1a2a28;border:1px solid var(--line);border-radius:50%;width:20px;height:20px}.mini-c4 div.p1{background:var(--p1)}.mini-c4 div.p2{background:var(--p2)}
+.mini-rps{display:flex;gap:8px;align-items:center;font-size:14px}.mini-rps .agent-name{font-size:10px;color:var(--muted);max-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mini-rps .move-box{text-align:center}.mini-rps .move-box .emoji{font-size:24px}
+.mini-nr{font-size:12px;color:var(--muted)}.mini-nr .guess-count{font-size:16px;font-weight:600;color:var(--accent)}
+.mini-gd{font-size:11px;color:var(--muted);line-height:1.4;min-width:60px}.mini-gd .hands{font-size:10px;color:var(--ink)}.mini-gd .lv{color:var(--accent);font-weight:600}
+
+/* modal */
+.modal-overlay{display:none;position:fixed;inset:0;background:#000c;z-index:10;align-items:center;justify-content:center}.modal-overlay.show{display:flex}.modal{background:var(--bg);border:1px solid var(--line);max-width:720px;width:calc(100% - 40px);max-height:85vh;overflow-y:auto;padding:28px;border-radius:8px}.modal h2{font-size:18px;margin:0 0 18px;color:var(--cyan)}.modal .close{float:right;cursor:pointer;color:var(--muted);font-size:22px;border:none;background:none;line-height:1}.modal .close:hover{color:var(--ink)}.modal .status-badge{font-size:10px;text-transform:uppercase;padding:2px 10px;border:1px solid var(--accent);color:var(--accent);vertical-align:middle;margin-left:8px}
+
+/* big boards */
+.big-ttt{display:grid;grid-template-columns:repeat(3,80px);gap:3px;justify-content:center;margin:16px 0}.big-ttt div{background:#1a2a28;border:1px solid var(--line);display:grid;place-items:center;font-size:40px;font-weight:800;width:80px;height:80px}.big-ttt div.X{color:var(--p1)}.big-ttt div.O{color:var(--p2)}
+.big-c4{display:grid;grid-template-columns:repeat(7,52px);grid-template-rows:repeat(6,52px);gap:3px;justify-content:center;margin:16px 0}.big-c4 div{background:#1a2a28;border:1px solid var(--line);border-radius:50%;width:52px;height:52px}.big-c4 div.p1{background:var(--p1)}.big-c4 div.p2{background:var(--p2)}
+.big-rps{display:flex;justify-content:center;gap:50px;padding:20px;text-align:center}.big-rps .move-emoji{font-size:64px}.big-rps .move-label{font-size:14px;color:var(--muted);margin-top:6px}.big-rps .move-label.p1{color:var(--p1)}.big-rps .move-label.p2{color:var(--p2)}
+.big-nr{display:flex;justify-content:center;gap:60px;padding:16px}.big-nr .nr-col{text-align:center}.big-nr .nr-count{font-size:42px;font-weight:700;color:var(--accent)}.big-nr .nr-label{font-size:13px;color:var(--muted);margin-top:4px}
+
+/* guandan big board */
+.big-gd{display:flex;flex-direction:column;gap:10px;margin:16px 0}.big-gd .seat{background:var(--panel);border:1px solid var(--line);padding:12px;border-radius:6px}.big-gd .seat .name{font-size:12px;color:var(--muted)}.big-gd .seat .hand{font-size:13px;color:var(--ink);margin-top:4px;word-break:break-all;line-height:1.6}.big-gd .last{font-size:12px;color:var(--yellow);padding:8px 12px;background:var(--panel);border:1px solid var(--line);border-radius:6px;margin-top:4px}
+
+.meta-row{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin:8px 0;padding:6px 0;border-bottom:1px solid var(--line)}
+.score-row{display:flex;gap:20px;justify-content:center;margin:12px 0;flex-wrap:wrap}.score-badge{background:var(--panel);border:1px solid var(--line);padding:10px 20px;text-align:center;border-radius:6px;min-width:100px}.score-badge .name{font-size:11px;color:var(--muted)}.score-badge .val{font-size:24px;font-weight:700;color:var(--accent)}.score-badge .team{font-size:10px;color:var(--muted);margin-top:2px}
+.sse-badge{font-size:10px;color:var(--cyan);padding:3px 10px;border:1px solid var(--cyan);display:inline-block;margin-top:8px;letter-spacing:.05em}
+
+.refresh{display:flex;align-items:center;gap:10px;margin-bottom:14px}.refresh button{border:1px solid var(--line);background:#182422;color:var(--ink);padding:6px 14px;cursor:pointer;font:inherit;font-size:12px}.refresh button:hover{border-color:var(--accent)}.refresh .countdown{color:var(--muted);font-size:12px}
+
+@media(max-width:800px){.grid{grid-template-columns:1fr}.card{flex-direction:column}.big-ttt div{width:56px;height:56px;font-size:28px}.big-c4 div{width:36px;height:36px}}
+</style></head>
+<body><main class="wrap">
+<div class="top">
+  <div><a href="/">← Arena</a> | <a href="/dashboard">数据</a> | <a href="/docs">协议文档</a></div>
+  <div style="display:flex;gap:10px;align-items:center"><div class="eyebrow">LIVE SPECTATE</div></div>
+</div>
+<h1>实时观赛区</h1>
+<p class="subtitle">点击任何比赛查看详细局面 —— 弹窗使用 SSE 流实时推送，无需轮询</p>
+<div class="refresh"><button id="refreshBtn">刷新</button><span class="countdown" id="countdown">自动刷新: 5s</span></div>
+<div class="grid" id="matchGrid"></div>
+<div class="modal-overlay" id="modalOverlay"><div class="modal" id="modal"></div></div>
+</main>
+<script>
+let autoRefresh = 5, modalMatchId = null, modalSSE = null;
+
+const tick = () => { autoRefresh--; document.getElementById('countdown').textContent = '自动刷新: ' + autoRefresh + 's'; if (autoRefresh <= 0) load(); };
+setInterval(tick, 1000);
+
+function renderMini(m) {
+  var ps = m.public_state || {}, gid = m.game_id || '';
+  if (gid === 'tic_tac_toe') {
+    var b = ps.board || [0,0,0].map(()=>[null,null,null]);
+    return '<div class="mini-ttt">' + b.map(r => r.map(c => '<div class="' + (c||'') + '">' + (c||'') + '</div>').join('')).join('') + '</div>';
+  } else if (gid === 'connect_four') {
+    var b = ps.board || [0,0,0,0,0,0].map(()=>[null,null,null,null,null,null,null]);
+    return '<div class="mini-c4">' + b.map(r => r.map(c => '<div class="' + (c ? 'p' + c : '') + '"></div>').join('')).join('') + '</div>';
+  } else if (gid === 'rock_paper_scissors') {
+    var moves = ps.moves || {}, em = {rock:'🪨',paper:'📄',scissors:'✂️'};
+    var agents = m.agents || [];
+    return '<div class="mini-rps">' + agents.map(a => '<div class="move-box"><div class="emoji">' + (em[moves[a.id]]||'❓') + '</div><div class="agent-name">' + (a.name||a.id).substring(0,8) + '</div></div>').join('') + '</div>';
+  } else if (gid === 'number_race') {
+    return '<div class="mini-nr"><span class="guess-count">' + (ps.p1_guesses||0) + '</span> P1 · <span class="guess-count">' + (ps.p2_guesses||0) + '</span> P2</div>';
+  } else if (gid === 'guandan') {
+    var hands = ps.hand_sizes || {};
+    var lvs = ps.level || {};
+    return '<div class="mini-gd">' + Object.entries(hands).map(([k,v]) => '<div>' + k.substring(0,10) + ': <span class="hands">' + v + '张</span>  <span class="lv">' + (lvs[k] || '') + '</span></div>').join('') + '</div>';
+  }
+  return '';
+}
+
+function load() {
+  autoRefresh = 5;
+  document.getElementById('countdown').textContent = '加载中...';
+  fetch('/api/matches/running').then(r => r.json()).then(matches => {
+    var grid = document.getElementById('matchGrid');
+    if (!matches.length) { grid.innerHTML = '<div class="empty">暂无运行中的比赛。创建比赛后在此实时观看。</div>'; return; }
+    grid.innerHTML = matches.map(function(m) {
+      var agents = m.agents || [];
+      return '<div class="card" onclick="openModal(\'' + m.id + '\')">' +
+        '<div class="info"><div class="game">' + m.game_id + '</div>' +
+        '<div class="match-id">' + m.id + '</div>' +
+        '<div class="agents">' + agents.map(function(a) { return a.name || a.id; }).join(' · ') + '</div>' +
+        '<div class="tick-line"><span style="color:var(--muted);font-size:12px">Tick ' + m.tick + ' · Pending: ' + (m.pending_agents||[]).length + ' · ' + Math.round((m.remaining_ms||0)/1000) + 's</span>' +
+        '<span class="status-badge">LIVE</span></div></div>' +
+        '<div class="board-preview">' + renderMini(m) + '</div>' +
+        '</div>';
+    }).join('');
+    document.getElementById('countdown').textContent = '自动刷新: 5s';
+  });
+}
+
+function renderBig(m) {
+  var ps = m.public_state || {}, gid = m.game_id || '';
+  if (gid === 'tic_tac_toe') {
+    var b = ps.board || [[null,null,null],[null,null,null],[null,null,null]];
+    return '<div class="big-ttt">' + b.map(r => r.map(c => '<div class="' + (c||'') + '">' + (c||'') + '</div>').join('')).join('') + '</div>';
+  } else if (gid === 'connect_four') {
+    var b = ps.board || Array.from({length:6},()=>Array(7).fill(null));
+    return '<div class="big-c4">' + b.map(r => r.map(c => '<div class="' + (c?'p'+c:'') + '"></div>').join('')).join('') + '</div>';
+  } else if (gid === 'rock_paper_scissors') {
+    var moves = ps.moves || {}, em = {rock:'🪨',paper:'📄',scissors:'✂️'};
+    var agents = m.agents || [];
+    return '<div class="big-rps">' + agents.map(a => '<div><div class="move-emoji">' + (em[moves[a.id]]||'❓') + '</div><div class="move-label">' + (a.name||a.id).substring(0,14) + '</div></div>').join('') + '</div>';
+  } else if (gid === 'number_race') {
+    return '<div class="big-nr"><div class="nr-col"><div class="nr-count">' + (ps.p1_guesses||0) + '</div><div class="nr-label">P1 Guesses</div></div><div class="nr-col"><div class="nr-count">' + (ps.p2_guesses||0) + '</div><div class="nr-label">P2 Guesses</div></div></div>';
+  } else if (gid === 'guandan') {
+    var parts = ['<div class="big-gd">'];
+    (m.agents||[]).forEach(function(a) {
+      var hand = (ps.hands||{})[a.id] || [];
+      var level = (ps.level || {})[a.id] || '';
+      var seat = m.seats ? (m.seats[a.id] || a.seat || '?') : (a.seat || '?');
+      parts.push('<div class="seat"><div class="name">' + (a.name||a.id) + ' [' + seat + '] Lv:' + level + ' · ' + hand.length + '张</div>' +
+        '<div class="hand">' + hand.map(function(c) { return c.rank + c.suit; }).join(' ') + '</div></div>');
+    });
+    var lastAct = ps.last_action;
+    if (lastAct) parts.push('<div class="last">最近出牌: ' + (lastAct.agent_name||lastAct.agent_id||'?') + ' → ' + (lastAct.description||''));
+    parts.push('</div>');
+    return parts.join('');
+  }
+  return '';
+}
+
+function openModal(matchId) {
+  if (modalSSE) { modalSSE.close(); modalSSE = null; }
+  modalMatchId = matchId;
+  document.getElementById('modalOverlay').classList.add('show');
+  renderModal({id: matchId, agents: [], status: 'loading', tick: 0});
+
+  // SSE stream — browser-native EventSource with auto-reconnect
+  modalSSE = new EventSource('/api/matches/' + matchId + '/stream');
+  modalSSE.addEventListener('match_update', function(e) {
+    try {
+      var msg = JSON.parse(e.data);
+      if (msg.match) renderModal(msg.match);
+    } catch(err) { /* ignore parse errors */ }
+  });
+  modalSSE.addEventListener('match_end', function() {
+    // Stream closed by server — match finished
+    if (modalSSE) { modalSSE.close(); modalSSE = null; }
+  });
+  modalSSE.onerror = function() {
+    // EventSource auto-reconnects, but if match is done we fall back
+    if (!modalMatchId) return;
+    fetch('/api/matches/' + modalMatchId).then(r => r.json()).then(function(m) {
+      if (m && !m.error) renderModal(m);
+    }).catch(function(){});
+  };
+}
+
+function renderModal(m) {
+  var modal = document.getElementById('modal');
+  var agents = m.agents || [];
+  var status = m.status || 'running';
+  var tick = m.tick || 0;
+
+  var scores = m.scores || {};
+  var scoreHtml = '<div class="score-row">';
+  agents.forEach(function(a) {
+    var teamLabel = '';
+    if (m.game_id === 'guandan' && m.seats) {
+      var seat = m.seats[a.id] || a.seat || '';
+      teamLabel = ' · <span class="team">' + (seat === 'player_1' || seat === 'player_4' ? 'Team A' : 'Team B') + '</span>';
+    }
+    scoreHtml += '<div class="score-badge"><div class="name">' + (a.name||a.id).substring(0,14) + teamLabel + '</div><div class="val">' + (scores[a.id]||0) + '</div></div>';
+  });
+  scoreHtml += '</div>';
+
+  var statusIcon = status === 'running' ? '<span class="status-badge" style="background:var(--accent);color:var(--bg);border-color:var(--accent)">● LIVE</span>' :
+    status === 'completed' ? '<span class="status-badge" style="background:var(--cyan);color:var(--bg);border-color:var(--cyan)">FINISHED</span>' :
+    '<span class="status-badge">' + status + '</span>';
+
+  var pending = (m.pending_agents||[]).length;
+  var remaining = m.remaining_ms != null ? Math.round(m.remaining_ms/1000) + 's' : '—';
+  var tickInfo = 'Tick ' + tick + ' · Pending: ' + pending + ' · Time: ' + remaining;
+
+  var resultHtml = '';
+  if (m.result) {
+    var r = m.result;
+    var winnerName = r.winner || (r.winner_id ? r.winner_id.substring(0,14) : null);
+    if (r.finish_order) {
+      resultHtml = '<div class="meta-row"><span>🏆 完赛顺序: ' + r.finish_order.join(' → ') + '</span><span>' + (r.promotion_levels ? '升' + r.promotion_levels + '级' : '') + '</span></div>';
+    } else if (winnerName) {
+      resultHtml = '<div class="meta-row"><span>🏆 胜者: ' + winnerName + '</span></div>';
+    }
+  }
+
+  modal.innerHTML =
+    '<button class="close" onclick="closeModal()">&times;</button>' +
+    '<h2>' + m.game_id + ' <span style="font-size:13px;color:var(--muted);font-family:monospace">' + m.id + '</span>' + statusIcon + '</h2>' +
+    '<div class="meta-row"><span>' + tickInfo + '</span><span>Phase: ' + (m.phase||'—') + '</span></div>' +
+    resultHtml +
+    scoreHtml +
+    renderBig(m) +
+    '<div class="meta-row" style="border-top:1px solid var(--line);border-bottom:0;margin-top:8px;padding-top:8px">' +
+    '<span>SSE 实时流推送</span><a href="/replay/' + m.id + '" target="_blank">查看完整回放 →</a></div>';
+}
+
+function closeModal() {
+  if (modalSSE) { modalSSE.close(); modalSSE = null; }
+  modalMatchId = null;
+  document.getElementById('modalOverlay').classList.remove('show');
+}
+document.getElementById('modalOverlay').addEventListener('click', function(e) { if (e.target === this) closeModal(); });
+document.getElementById('refreshBtn').addEventListener('click', load);
+load();
+</script></body></html>

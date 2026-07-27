@@ -1,0 +1,13 @@
+{
+  "name": "open-agent-arena",
+  "version": "0.2.0",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently -n backend,frontend -c cyan,green \"python app.py\" \"npm --prefix frontend run dev\"",
+    "build": "npm --prefix frontend run build",
+    "test": "python -m pytest tests/ -v"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}

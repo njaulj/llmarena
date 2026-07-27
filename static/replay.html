@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OAAP Replay</title>
+<style>:root{--bg:#0b1110;--panel:#111b1a;--line:#263432;--ink:#edf2f1;--muted:#8c9a98;--accent:#b9f36b;--cyan:#75d6c2;--red:#f58383;--yellow:#f0c674;--p1:#4ea8de;--p2:#f37261;--card-w:34px;--card-h:46px}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,sans-serif}.wrap{max-width:1080px;margin:auto;padding:28px 24px 70px}a{color:var(--cyan)}.top{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:20px;margin-bottom:5px}.eyebrow{color:var(--muted);font-size:11px;letter-spacing:.14em;text-transform:uppercase}.hero{padding:12px 0}.hero h1{font-size:36px;font-weight:500;margin:6px 0}.result{border:1px solid var(--line);background:var(--panel);padding:20px 24px;display:flex;justify-content:space-between;align-items:center;margin:16px 0;border-radius:8px}.result .winner{font-size:26px;color:var(--accent)}.result .detail{font-size:12px;color:var(--muted);text-align:right}.board-section{margin:20px 0;padding:24px;background:var(--panel);border:1px solid var(--line);border-radius:8px}.board-section h3{font-size:13px;margin:0 0 16px;color:var(--muted);letter-spacing:.05em}.ttt-grid{display:grid;grid-template-columns:repeat(3,80px);grid-template-rows:repeat(3,80px);gap:4px;justify-content:center}.ttt-cell{background:#1a2a28;border:1px solid var(--line);display:grid;place-items:center;font-size:36px;font-weight:800}.ttt-cell.X{color:var(--p1)}.ttt-cell.O{color:var(--p2)}.ttt-cell.win{background:#1a3328;box-shadow:inset 0 0 0 2px var(--accent)}.c4-grid{display:grid;grid-template-columns:repeat(7,56px);grid-template-rows:repeat(6,56px);gap:3px;justify-content:center}.c4-cell{background:#1a2a28;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center}.c4-cell.p1{background:var(--p1)}.c4-cell.p2{background:var(--p2)}.c4-cell.last{box-shadow:0 0 0 3px var(--accent)}.rps-showdown{display:flex;justify-content:center;gap:60px;align-items:center;padding:20px}.rps-player{text-align:center}.rps-move{font-size:72px;margin:8px 0}.rps-label{font-size:12px;color:var(--muted)}.rps-vs{font-size:24px;color:var(--muted)}.nr-guesses{display:flex;justify-content:center;gap:80px}.nr-player{text-align:center}.nr-num{font-size:48px;font-weight:700;font-family:monospace;margin:6px 0}.nr-feedback{font-size:12px;padding:2px 8px;border:1px solid var(--line);display:inline-block}.nr-feedback.higher{color:var(--red)}.nr-feedback.lower{color:var(--blue)}.nr-feedback.correct{color:var(--accent);border-color:var(--accent)}.nr-secret{color:var(--yellow);font-size:13px;margin-top:8px}
+/* ── Guandan Card Table ──────────────────────────────────────────────────── */
+.gd-table{display:grid;grid-template-areas:"p3 p3 p3" "p4 ctr p2" "p1 p1 p1";grid-template-columns:1fr 2fr 1fr;grid-template-rows:auto 1fr auto;gap:6px;background:radial-gradient(ellipse at 50% 50%,#1d3d32,#0f241d);border-radius:14px;padding:12px;min-height:420px;font-family:Inter,system-ui,sans-serif;position:relative}
+.gd-p1{grid-area:p1;display:flex;flex-direction:column;align-items:center;padding-top:4px}.gd-p2{grid-area:p2;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.gd-p3{grid-area:p3;display:flex;flex-direction:column;align-items:center;padding-bottom:4px}.gd-p4{grid-area:p4;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.gd-center{grid-area:ctr;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.gd-player{text-align:center;width:100%;padding:3px 6px;border-radius:8px;transition:background .2s}
+.gd-player .info{display:flex;align-items:center;gap:5px;justify-content:center;flex-wrap:wrap;margin-bottom:2px}
+.gd-player .info .name{font-size:12px;font-weight:600;color:var(--ink);white-space:nowrap}
+.gd-player .team-tag{font-size:9px;padding:1px 5px;border-radius:6px;background:rgba(255,255,255,.06);color:var(--muted);text-transform:uppercase}
+.gd-player .team-tag.ta{color:#75d6c2;border:1px solid rgba(117,214,194,.25)}
+.gd-player .team-tag.tb{color:#f0c674;border:1px solid rgba(240,198,116,.25)}
+.gd-player .count{font-size:10px;color:var(--muted);margin-bottom:2px}
+.gd-player.active{background:rgba(185,243,107,.07);box-shadow:inset 0 0 0 1px rgba(185,243,107,.15)}
+.gd-player.active .name{color:var(--accent)}.gd-player.finished .name{text-decoration:line-through;opacity:.5}
+.gd-player.finished .count{color:var(--accent);font-weight:700}
+.gd-player .dot{display:inline-block;width:7px;height:7px;background:var(--accent);border-radius:50%;animation:pulse 1.2s infinite;margin-left:3px;vertical-align:middle}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+.gd-hand{display:flex;flex-wrap:wrap;gap:2px;justify-content:center}.gd-hand.hz{max-width:480px}
+.gd-hand.vt{flex-direction:column;align-items:center;max-height:200px;overflow-y:auto;padding-right:2px}
+.gd-hand.vt::-webkit-scrollbar{width:3px}.gd-hand.vt::-webkit-scrollbar-thumb{background:var(--line);border-radius:2px}
+.gd-card{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:var(--card-w);height:var(--card-h);background:linear-gradient(150deg,#f8f4ed,#eae4d9);border:1px solid #c8c0b0;border-radius:4px;font-size:10px;font-weight:700;font-family:Courier New,monospace;box-shadow:0 1px 3px rgba(0,0,0,.35);cursor:default;transition:transform .12s,box-shadow .12s;flex-shrink:0;line-height:1.1;position:relative}
+.gd-card:hover{transform:translateY(-5px);box-shadow:0 5px 12px rgba(0,0,0,.5);z-index:2}
+.gd-card .rk{font-size:11px;line-height:1.2}.gd-card .st{font-size:8px;line-height:1}
+.gd-card.red{color:#c62828;border-color:#e57373}.gd-card.black{color:#1a1a2e;border-color:#aca090}
+.gd-card.wild{background:linear-gradient(150deg,#fff0e0,#fce4cc);border-color:#ff8a65;box-shadow:0 1px 4px rgba(255,138,101,.25)}.gd-card.wild .st{color:#ff6d00}
+.gd-card.joker{background:linear-gradient(150deg,#2a1a1a,#3a2020);border-color:#f0c674;box-shadow:0 1px 4px rgba(240,198,116,.25)}
+.gd-card.joker .rk{color:#f0c674;font-size:9px}.gd-card.joker .st{color:#f0c674;font-size:10px}
+.gd-trick{background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.06);border-radius:10px;padding:10px 14px;text-align:center;min-width:160px}
+.gd-trick .tl{font-size:8px;color:var(--muted);letter-spacing:.12em;margin-bottom:5px;text-transform:uppercase}
+.gd-trick .htag{font-size:9px;color:var(--muted);margin-bottom:3px}.gd-trick .lvl{font-size:10px;color:var(--accent);margin-top:4px}
+.gd-tr{display:flex;align-items:center;justify-content:center;gap:3px;margin:2px 0;font-size:11px}
+.gd-tr .sa{font-size:8px;color:var(--muted);min-width:20px;text-align:right}.gd-tr .cds{display:flex;gap:1px}
+.gd-tr .ps{color:var(--muted);font-style:italic;font-size:10px}.gd-tr .wt{color:var(--muted);font-size:10px;opacity:.35}
+.gd-fb{display:inline-flex;align-items:center;gap:3px;font-size:9px;color:var(--accent);background:rgba(185,243,107,.1);padding:1px 6px;border-radius:8px;margin-left:3px}
+/* ── Steps, Events, Playback ──────────────────────────────────────────────── */
+.steps{display:flex;gap:6px;margin:18px 0;flex-wrap:wrap}.step-btn{padding:8px 14px;background:#182422;border:1px solid var(--line);color:var(--ink);cursor:pointer;font:inherit;font-size:12px;border-radius:4px}.step-btn:hover{border-color:var(--accent)}.step-btn.active{background:var(--accent);color:#15200e;border-color:var(--accent);font-weight:600}
+.events{margin-top:20px;border:1px solid var(--line);background:var(--panel);border-radius:8px;overflow:hidden}.event{display:grid;grid-template-columns:145px 1fr 90px;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);align-items:start;cursor:pointer}.event:hover{background:#192624}.event:last-child{border:0}.event.sel{background:#1a2e28;border-left:3px solid var(--accent)}.type{color:var(--cyan);font-family:monospace;font-size:12px}.tick-text{color:var(--muted);font-size:12px}.data{color:#c1cfcb;font-family:monospace;font-size:11px;white-space:pre-wrap;word-break:break-word;max-height:200px;overflow-y:auto}.tag{color:var(--accent);font-size:11px;text-align:right}
+#langToggle{background:transparent;border:1px solid var(--line);color:var(--muted);padding:4px 10px;font-size:11px;cursor:pointer;border-radius:4px}#langToggle:hover{color:var(--accent);border-color:var(--accent)}
+.share-bar{display:flex;gap:10px;margin:18px 0;align-items:center;flex-wrap:wrap}.share-bar .label{color:var(--muted);font-size:12px;margin-right:6px}
+.share-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;background:var(--panel);border:1px solid var(--line);color:var(--ink);font:13px system-ui;cursor:pointer;border-radius:6px;text-decoration:none;transition:border-color .15s,background .15s}
+.share-btn:hover{border-color:var(--accent);background:#192624}.share-btn.copy:hover{border-color:var(--cyan);color:var(--cyan)}.share-btn.card:hover{border-color:var(--accent)}
+.playback-bar{display:flex;gap:10px;align-items:center;margin:14px 0;flex-wrap:wrap}.playback-bar .sg{display:flex;gap:0;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.playback-bar .sb{padding:7px 14px;background:var(--panel);border:none;border-right:1px solid var(--line);color:var(--muted);cursor:pointer;font:inherit;font-size:12px}.playback-bar .sb:hover{color:var(--ink)}.playback-bar .sb.act{background:var(--accent);color:#15200e;font-weight:700}.playback-bar .sb:last-child{border-right:none}
+.playback-bar .pb{padding:8px 18px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;font:inherit;font-size:13px;border-radius:6px;display:inline-flex;align-items:center;gap:6px}
+.playback-bar .pb:hover{border-color:var(--accent)}.playback-bar .pb.play{background:var(--accent);color:#15200e;border-color:var(--accent)}.playback-bar .pr{color:var(--muted);font-size:12px;margin-left:6px}
+</style></head>
+<body><main class="wrap">
+<div class="top">
+  <div><a href="/" data-i18n="nav_replay_home">← Arena</a> | <a href="/spectate" data-i18n="nav_spectate">观赛</a> | <a href="/dashboard" data-i18n="nav_dashboard">数据</a> | <a href="/docs" data-i18n="nav_docs">协议文档</a></div>
+  <div style="display:flex;gap:10px;align-items:center"><button id="langToggle" onclick="i18n.toggle()">EN</button><span class="eyebrow">OAAP v0.2 / Replay</span></div>
+</div>
+<section class="hero"><div class="eyebrow" data-i18n="replay_eyebrow">Auditable match record</div><h1 id="title" data-i18n="replay_loading">Loading…</h1><p id="meta"></p></section>
+<section class="result"><div><div class="eyebrow" data-i18n="replay_final">FINAL RESULT</div><strong class="winner" id="result">—</strong></div><div id="score" class="detail"></div></section>
+<div class="share-bar" id="shareBar" style="display:none">
+  <span class="label">Share:</span>
+  <a class="share-btn twitter" id="shareTwitter" href="#" target="_blank" rel="noopener">𝕏 Tweet</a>
+  <button class="share-btn copy" id="shareCopy">📋 Copy Link</button>
+  <a class="share-btn card" id="shareCard" href="#" target="_blank">🖼️ Card</a>
+</div>
+<div class="board-section"><h3 id="boardTitle" data-i18n="replay_board">GAME BOARD</h3><div id="board"></div></div>
+<div class="playback-bar" id="playbackBar" style="display:none">
+  <button class="pb" id="pbPlay" onclick="togglePlay()">▶ Play</button>
+  <button class="pb" id="pbPause" onclick="togglePlay()" style="display:none">⏸ Pause</button>
+  <button class="pb" onclick="stepBack()">⏮</button>
+  <button class="pb" onclick="stepFwd()">⏭</button>
+  <div class="sg">
+    <button class="sb" data-speed="0.5" onclick="setSpeed(0.5,this)">0.5×</button>
+    <button class="sb act" data-speed="1" onclick="setSpeed(1,this)">1×</button>
+    <button class="sb" data-speed="2" onclick="setSpeed(2,this)">2×</button>
+    <button class="sb" data-speed="5" onclick="setSpeed(5,this)">5×</button>
+  </div>
+  <span class="pr" id="pbProgress"></span>
+</div>
+<div class="steps" id="steps"></div>
+<section class="events"><div class="event" style="background:var(--panel)"><div class="eyebrow" data-i18n="replay_event">EVENT STREAM</div><div class="eyebrow" data-i18n="replay_payload">PAYLOAD</div><div class="eyebrow" data-i18n="replay_status">STATUS</div></div><div id="events"></div></section>
+</main>
+<script src="/static/i18n.js"></script>
+<script>
+i18n.init();
+const t=k=>i18n.t(k);
+const id=location.pathname.split('/').pop();
+let replay=[], currentStep=0, playing=false, playSpeed=1, playTimer=null, playActionIndices=[];
+let gdParticipants={};
+
+/* ── Card helpers ──────────────────────────────────────────────────────────── */
+function cs(c){return c==='Bj'||c==='Sj'?'j':c.slice(-1);}
+function cr(c){return c==='Bj'?'Bj':c==='Sj'?'Sj':c.slice(0,-1);}
+function ci(c){
+  if(c==='Bj') return {r:'大',s:'🃏',cl:'j',co:'#f37261',o:15};
+  if(c==='Sj') return {r:'小',s:'🃏',cl:'j',co:'#8c9a98',o:14};
+  var sm={s:'♠',h:'♥',d:'♦',c:'♣'};
+  return {r:c.slice(0,-1),s:sm[c.slice(-1)]||'?',cl:'b',co:'#1a1a2e',o:0};
+}
+function mk(c,lv){
+  var i=ci(c),sk=cs(c),rk=cr(c),j=i.cl==='j'?' joker':'',w=(rk===lv&&sk==='h')?' wild':'';
+  var cl=i.cl==='j'?'':(sk==='h'||sk==='d'?' red':' black');
+  return '<span class="gd-card'+cl+w+j+'"><span class="rk">'+i.r+'</span><span class="st">'+i.s+'</span></span>';
+}
+
+/* ── Guandan Board Renderer ───────────────────────────────────────────────── */
+function renderGuandanBoard(step){
+  if(!replay.length)return;
+  var board=document.getElementById('board');
+  var events=replay.slice(0,step+1);
+  var lr=null;
+  for(var i=events.length-1;i>=0;i--){if(events[i].type==='action.result'&&events[i].public_state){lr=events[i];break;}}
+  if(!lr||!lr.public_state){
+    board.innerHTML='<div class="gd-table"><div class="gd-center" style="color:var(--muted);font-size:14px">等待第一手出牌…</div></div>';
+    return;
+  }
+  var ps=lr.public_state,level=ps.level||'2',trick=ps.current_trick||{};
+  var hands=ps.hands||{},counts=ps.card_counts||{},finished=ps.finished||[],cur=ps.current_seat||'';
+
+  var ht=trick.hand_type,htl='';
+  if(ht&&ht.type){var tn={single:'单张',pair:'对子',three:'三同张',three_pair_combo:'三带二',straight:'顺子',straight_flush:'同花顺',three_pair:'三连对',two_three:'钢板',bomb_4:'四炸',bomb_5:'五炸',bomb_6:'六炸',bomb_7:'七炸',bomb_8:'八炸',heavenly_bomb:'天王炸💥'};htl=tn[ht.type]||ht.type;}
+  if(trick.pass_count>=3)htl='(赢得出牌权)';
+
+  var sf={p1:'player_1',p2:'player_2',p3:'player_3',p4:'player_4'};
+  function rp(pos){
+    var s=sf[pos],h=hands[s]||[],cnt=counts[s]||0,fin=finished.indexOf(s)>=0,act=s===cur&&!fin;
+    var p=gdParticipants[s]||{},nm='@ '+(p.name||s.replace('_',' ')),tc=(s==='player_1'||s==='player_4')?'ta':'tb';
+    var tl=tc==='ta'?'A':'B',vt=(pos==='p2'||pos==='p4'),fb=fin?'<span class="gd-fb">✓ 出完</span>':'',td=act?'<span class="dot"></span>':'';
+    var sd=h.slice().sort(function(a,b){var ai=ci(a),bi=ci(b);if(ai.o!==bi.o)return ai.o-bi.o;return a<b?-1:1;});
+    var ch=sd.map(function(c){return mk(c,level);}).join('');
+    return '<div class="gd-player'+(act?' active':'')+(fin?' finished':'')+'"><div class="info"><span class="name">'+nm+td+fb+'</span><span class="team-tag '+tc+'">'+tl+'</span></div><div class="count">📊 '+cnt+' 张</div><div class="gd-hand '+(vt?'vt':'hz')+'">'+ch+'</div></div>';
+  }
+
+  var ss=['player_1','player_2','player_3','player_4'];
+  var tr='';ss.forEach(function(s){
+    var pl=trick.played_cards&&trick.played_cards[s];
+    var ab=s.charAt(s.length-1);
+    if(pl&&pl.length>0)tr+='<div class="gd-tr"><span class="sa">P'+ab+'</span><div class="cds">'+pl.map(function(c){return mk(c,level);}).join('')+'</div></div>';
+    else if(pl===null&&trick.pass_count>0)tr+='<div class="gd-tr"><span class="sa">P'+ab+'</span><span class="ps">✕ pass</span></div>';
+    else tr+='<div class="gd-tr"><span class="sa">P'+ab+'</span><span class="wt">· · ·</span></div>';
+  });
+  var tchtml='<div class="gd-trick"><div class="tl">当前出牌</div>'+(htl?'<div class="htag">'+htl+'</div>':'')+tr+'<div class="lvl">级牌: '+level+'</div></div>';
+  board.innerHTML='<div class="gd-table"><div class="gd-p3">'+rp('p3')+'</div><div class="gd-p4">'+rp('p4')+'</div><div class="gd-center">'+tchtml+'</div><div class="gd-p2">'+rp('p2')+'</div><div class="gd-p1">'+rp('p1')+'</div></div>';
+}
+
+/* ── Board dispatcher + events + steps + playback ─────────────────────────── */
+function renderBoard(step){
+  if(!replay.length)return;
+  var gid=replay[0].game?.id||'',board=document.getElementById('board'),events=replay.slice(0,step+1);
+  if(gid==='guandan'){renderGuandanBoard(step);return;}
+  if(gid==='tic_tac_toe'){
+    var last=events.filter(function(e){return e.type==='action.result';}).pop();
+    var state=last?.state||last?.outcome?.state||{board:[[null,null,null],[null,null,null],[null,null,null]],turn:'p1'};
+    var b=state.board,win=new Set();
+    if(last?.outcome?.winner){var w=last.outcome.winner==='p1'?'X':'O';for(var i=0;i<3;i++){if(b[i][0]===w&&b[i][1]===w&&b[i][2]===w)win=new Set([i+',0',i+',1',i+',2']);if(b[0][i]===w&&b[1][i]===w&&b[2][i]===w)win=new Set(['0,'+i,'1,'+i,'2,'+i]);}if(b[0][0]===w&&b[1][1]===w&&b[2][2]===w)win=new Set(['0,0','1,1','2,2']);if(b[0][2]===w&&b[1][1]===w&&b[2][0]===w)win=new Set(['0,2','1,1','2,0']);}
+    board.innerHTML='<div class="ttt-grid">'+b.map(function(r,i){return r.map(function(c,j){return '<div class="ttt-cell'+(c?' '+c:'')+(win.has(i+','+j)?' win':'')+'">'+(c||'')+'</div>';}).join('');}).join('')+'</div>';
+  }else if(gid==='connect_four'){
+    var last=events.filter(function(e){return e.type==='action.result';}).pop();
+    var state=last?.state||{board:Array.from({length:6},function(){return Array(7).fill(null);})};
+    var b=state.board,lm=null,acts=last?.actions||[];
+    if(acts.length){var a=acts[acts.length-1];if(a.action?.column!=null)lm=parseInt(a.action.column);}
+    board.innerHTML='<div class="c4-grid">'+b.map(function(r,i){return r.map(function(c,j){return '<div class="c4-cell'+(c?' p'+c:'')+(lm!==null&&i===b.length-1&&j===lm?' last':'')+'"></div>';}).join('');}).join('')+'</div>';
+  }else if(gid==='rock_paper_scissors'){
+    var acts=events.filter(function(e){return e.type==='action';}),lst=acts.slice(-2),mv={};
+    lst.forEach(function(e){if(e.agent_id)mv[e.agent_id]=e.action?.value||'?';});
+    var ks=Object.keys(mv),p1=(ks[0]?mv[ks[0]]:'—'),p2=(ks[1]?mv[ks[1]]:'—'),em={rock:'🪨',paper:'📄',scissors:'✂️'};
+    board.innerHTML='<div class="rps-showdown"><div class="rps-player"><div class="rps-move">'+(em[p1]||'❓')+'</div><div class="rps-label">'+t('replay_p1')+': '+p1+'</div></div><div class="rps-vs">'+t('replay_vs')+'</div><div class="rps-player"><div class="rps-move">'+(em[p2]||'❓')+'</div><div class="rps-label">'+t('replay_p2')+': '+p2+'</div></div></div>';
+  }else if(gid==='number_race'){
+    var ae=events.filter(function(e){return e.type==='action';}),re=events.filter(function(e){return e.type==='action.result';});
+    var g={p1:[],p2:[]};ae.forEach(function(e){var st=e.seat||(e.agent_id===replay[0].agents?.[0]?.id?'p1':'p2');if(e.action?.value!=null)g[st].push(e.action.value);});
+    var lr=re[re.length-1],sec=lr?.state?.secrets||{};
+    var rg=function(gu,secret){return gu.map(function(v,i){return '<div style="font-size:13px;margin:3px 0;font-family:monospace">#'+(i+1)+': '+v+' <span class="nr-feedback '+(v===secret?'correct':v<secret?'higher':'lower')+'">'+(v===secret?t('replay_correct'):v<secret?t('replay_higher'):t('replay_lower'))+'</span></div>';}).join('');};
+    board.innerHTML='<div class="nr-guesses"><div class="nr-player"><div class="rps-label">'+t('replay_p1')+'</div>'+rg(g.p1,sec.p1)+(lr?'<div class="nr-secret">'+t('replay_secret')+': '+sec.p1+'</div>':'')+'</div><div class="nr-player"><div class="rps-label">'+t('replay_p2')+'</div>'+rg(g.p2,sec.p2)+(lr?'<div class="nr-secret">'+t('replay_secret')+': '+sec.p2+'</div>':'')+'</div></div>';
+  }
+}
+
+function renderEvents(){
+  document.getElementById('events').innerHTML=replay.map(function(e,i){return '<div class="event'+(i===currentStep?' sel':'')+'" onclick="jumpTo('+i+')"><div><div class="type">'+e.type+'</div><div class="tick-text">tick '+(e.tick||'—')+'</div></div><div class="data">'+JSON.stringify(e,function(k,v){if(typeof v==='object'&&v!==null&&this.seen?.has(v))return'[circular]';if(typeof v==='object'&&v!==null)this.seen?.add(v);return v;},{seen:new Set()},2).substring(0,800)+'</div><div class="tag">'+(e.type==='match.end'?t('replay_terminal'):i===currentStep?t('replay_viewing'):t('replay_recorded'))+'</div></div>';}).join('');
+}
+function jumpTo(i){currentStep=Math.max(0,Math.min(i,replay.length-1));renderBoard(currentStep);renderEvents();renderSteps();}
+function renderSteps(){
+  var actions=replay.map(function(e,i){return e.type==='action'?i:-1;}).filter(function(i){return i>=0;});
+  document.getElementById('steps').innerHTML='<button class="step-btn" onclick="jumpTo(0)">'+t('replay_start_btn')+'</button>'+actions.map(function(ai,idx){return '<button class="step-btn'+(ai===currentStep?' active':'')+'" onclick="jumpTo('+ai+')">'+(idx+1)+'</button>';}).join('')+'<button class="step-btn" onclick="jumpTo('+(replay.length-1)+')">'+t('replay_end_btn')+'</button>';
+}
+
+function setupShare(m){
+  var bar=document.getElementById('shareBar');if(!bar)return;
+  bar.style.display='flex';
+  var url=location.href,gameId=m.game_id||'match',winner=m.winner_id||'draw';
+  var text=encodeURIComponent(gameId.replace(/_/g,' ').replace(/\b\w/g,function(c){return c.toUpperCase();})+' — '+(winner==='draw'?'Draw!':winner+' wins!')+' Watch the replay:');
+  document.getElementById('shareTwitter').href='https://twitter.com/intent/tweet?text='+text+'&url='+encodeURIComponent(url);
+  document.getElementById('shareCopy').addEventListener('click',function(){
+    navigator.clipboard.writeText(url).then(function(){
+      var btn=document.getElementById('shareCopy');btn.textContent='✓ Copied!';
+      setTimeout(function(){btn.textContent='📋 Copy Link';},2000);
+    });
+  });
+  document.getElementById('shareCard').href='/card/'+m.id;
+}
+function showPlaybackBar(){
+  document.getElementById('playbackBar').style.display='flex';
+  playActionIndices=replay.map(function(e,i){return e.type==='action'?i:-1;}).filter(function(i){return i>=0;});
+  updatePbProgress();
+}
+function togglePlay(){
+  playing=!playing;
+  document.getElementById('pbPlay').style.display=playing?'none':'inline-flex';
+  document.getElementById('pbPause').style.display=playing?'inline-flex':'none';
+  if(playing)advancePlay();else clearTimeout(playTimer);
+}
+function advancePlay(){
+  if(!playing)return;
+  var next=playActionIndices.find(function(i){return i>currentStep;});
+  if(next===undefined)next=replay.length-1;
+  if(currentStep>=replay.length-1){togglePlay();return;}
+  jumpTo(next);
+  playTimer=setTimeout(advancePlay,Math.max(100,Math.round(600/playSpeed)));
+}
+function stepBack(){
+  clearTimeout(playTimer);playing=false;
+  document.getElementById('pbPlay').style.display='inline-flex';
+  document.getElementById('pbPause').style.display='none';
+  var prev=-1;
+  for(var i=playActionIndices.length-1;i>=0;i--){if(playActionIndices[i]<currentStep){prev=playActionIndices[i];break;}}
+  if(prev<0)prev=0;
+  jumpTo(prev);
+}
+function stepFwd(){
+  clearTimeout(playTimer);playing=false;
+  document.getElementById('pbPlay').style.display='inline-flex';
+  document.getElementById('pbPause').style.display='none';
+  var next=playActionIndices.find(function(i){return i>currentStep;});
+  if(next===undefined)next=replay.length-1;
+  jumpTo(next);
+}
+function setSpeed(s,btn){
+  playSpeed=s;
+  document.querySelectorAll('.sb').forEach(function(b){b.classList.remove('act');});
+  btn.classList.add('act');
+}
+function updatePbProgress(){
+  var total=playActionIndices.length,cur=playActionIndices.filter(function(i){return i<=currentStep;}).length;
+  document.getElementById('pbProgress').textContent=cur+' / '+total;
+}
+var _origJumpTo=jumpTo;
+jumpTo=function(i){_origJumpTo(i);updatePbProgress();};
+window.onLangChange=function(){renderBoard(currentStep);renderEvents();renderSteps();};
+
+fetch('/api/matches/'+id).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(function(m){
+  if(m.error){document.getElementById('title').textContent=t('replay_notfound');return;}
+  replay=m.replay||[];
+  // Build guandan participant mapping: seat -> {name, id}
+  if(m.game_id==='guandan'&&m.agents){
+    var seats=['player_1','player_2','player_3','player_4'];
+    m.agents.forEach(function(a,i){if(i<seats.length)gdParticipants[seats[i]]={name:a.name,id:a.id};});
+  }else if(m.game_id==='guandan'&&m.participants){
+    var seats=['player_1','player_2','player_3','player_4'];
+    m.participants.forEach(function(a,i){if(i<seats.length)gdParticipants[seats[i]]={name:a.name,id:a.id};});
+  }
+  var end=replay[replay.length-1];
+  document.title=m.id+' — OAAP Replay';
+  document.getElementById('title').textContent=m.id;
+  document.getElementById('meta').textContent=m.game_id+' · '+new Date(m.created_at).toLocaleString(i18n.lang()==='zh'?'zh-CN':'en-US')+(m.replay_hash?' · hash: '+m.replay_hash.substring(0,16)+'…':'');
+  document.getElementById('result').textContent=end?.outcome==='draw'?t('replay_draw'):end?.winner_id?t('replay_winner')+': '+end.winner_id:t('replay_completed');
+  document.getElementById('score').textContent=JSON.stringify(end?.scores||{});
+  document.getElementById('boardTitle').textContent=t('replay_board')+' — '+m.game_id;
+  currentStep=replay.length-1;
+  renderBoard(currentStep);
+  renderEvents();
+  renderSteps();
+  setupShare(m);
+  showPlaybackBar();
+}).catch(function(e){
+  document.getElementById('title').textContent=t('replay_notfound');
+  document.getElementById('meta').textContent='HTTP '+e.message;
+  document.getElementById('result').textContent='—';
+});
+</script></body></html>

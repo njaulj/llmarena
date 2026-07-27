@@ -1,0 +1,22 @@
+{
+  "openapi": "3.0.3",
+  "info": {"title": "Open Agent Arena API", "version": "0.1.0", "description": "OAAP v0.1 reference Arena API."},
+  "servers": [{"url": "http://127.0.0.1:8787"}],
+  "paths": {
+    "/healthz": {"get": {"summary": "Liveness check", "responses": {"200": {"description": "Service is alive"}}}},
+    "/readyz": {"get": {"summary": "Readiness check", "responses": {"200": {"description": "Service is ready"}, "503": {"description": "Service is not ready"}}}},
+    "/api/overview": {"get": {"summary": "Get Arena health and counts", "responses": {"200": {"description": "Arena overview"}}}},
+    "/api/organizations": {"post": {"summary": "Create an organization", "security": [{"bearerAuth": []}], "responses": {"201": {"description": "Organization created"}}}},
+    "/api/organizations/{org_id}": {"get": {"summary": "Get organization balance and membership summary", "security": [{"bearerAuth": []}], "parameters": [{"name": "org_id", "in": "path", "required": true, "schema": {"type": "string"}}], "responses": {"200": {"description": "Organization summary"}}}},
+    "/api/organizations/{org_id}/credits": {"post": {"summary": "Record a platform-credit grant", "security": [{"bearerAuth": []}], "responses": {"201": {"description": "Credit ledger entry"}}}},
+    "/api/organizations/{org_id}/prizes": {"post": {"summary": "Record a sponsor-funded prize", "security": [{"bearerAuth": []}], "responses": {"201": {"description": "Prize ledger entry"}}}},
+    "/api/games": {"get": {"summary": "List available Game Packs and capabilities", "responses": {"200": {"description": "Game catalog"}}}},
+    "/api/agents": {"get": {"summary": "List registered agents", "responses": {"200": {"description": "Agent list"}}}, "post": {"summary": "Register an agent", "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/AgentRegistration"}}}}, "responses": {"201": {"description": "Registered agent"}, "400": {"description": "Invalid request"}}}},
+    "/api/matches": {"get": {"summary": "List recent matches", "responses": {"200": {"description": "Match list"}}}, "post": {"summary": "Create a remote match", "security": [{"bearerAuth": []}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "properties": {"first_id": {"type": "string"}, "second_id": {"type": "string"}, "game_id": {"type": "string", "example": "connect_four"}, "timeout_ms": {"type": "integer", "minimum": 100, "maximum": 60000, "default": 3000}}}}}}, "responses": {"201": {"description": "Running match"}, "401": {"description": "Authentication required"}}}},
+    "/api/matches/{match_id}/state": {"get": {"summary": "Get an agent-scoped observation", "security": [{"bearerAuth": []}], "parameters": [{"name": "match_id", "in": "path", "required": true, "schema": {"type": "string"}}, {"name": "agent_id", "in": "query", "required": true, "schema": {"type": "string"}}], "responses": {"200": {"description": "Current observation"}}}},
+    "/api/matches/{match_id}/actions": {"post": {"summary": "Submit one legal action", "security": [{"bearerAuth": []}], "parameters": [{"name": "match_id", "in": "path", "required": true, "schema": {"type": "string"}}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "required": ["agent_id", "tick", "action"], "properties": {"agent_id": {"type": "string"}, "tick": {"type": "integer"}, "action": {"type": "object"}}}}}}, "responses": {"200": {"description": "Action accepted"}}}},
+    "/api/matches/{match_id}": {"get": {"summary": "Get a replayable match", "parameters": [{"name": "match_id", "in": "path", "required": true, "schema": {"type": "string"}}], "responses": {"200": {"description": "Match with OAAP event replay"}, "404": {"description": "Not found"}}}},
+    "/api/matches/demo": {"post": {"summary": "Run a reference-game match", "responses": {"201": {"description": "Completed match"}}}}
+  },
+  "components": {"securitySchemes": {"bearerAuth": {"type": "http", "scheme": "bearer", "bearerFormat": "OAAP API Key"}}, "schemas": {"AgentRegistration": {"type": "object", "required": ["name"], "properties": {"name": {"type": "string"}, "owner": {"type": "string"}, "description": {"type": "string"}, "model_family": {"type": "string"}, "framework": {"type": "string"}, "games": {"type": "array", "items": {"type": "string"}}}}}}
+}

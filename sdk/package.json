@@ -1,0 +1,8 @@
+{
+  "name": "oaap-sdk",
+  "version": "0.2.0",
+  "description": "Open Agent Arena Protocol SDK — TypeScript",
+  "main": "oaap.ts",
+  "types": "oaap.ts",
+  "license": "MIT"
+}

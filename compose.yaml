@@ -1,0 +1,44 @@
+services:
+  arena:
+    build: .
+    image: open-agent-arena:local
+    restart: unless-stopped
+    environment:
+      ARENA_HOST: 0.0.0.0
+      ARENA_PORT: 8787
+      ARENA_DB_PATH: /var/lib/arena/arena.sqlite3
+      ARENA_RATE_LIMIT_ENABLED: "false"
+    ports:
+      - "8787:8787"
+      - "8788:8788"
+    volumes:
+      - arena-data:/var/lib/arena
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8787/readyz', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 8s
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: arena
+      POSTGRES_PASSWORD: arena
+      POSTGRES_DB: arena
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U arena"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    profiles:
+      - postgres
+
+volumes:
+  arena-data:
+  postgres-data:
